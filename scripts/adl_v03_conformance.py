@@ -316,6 +316,12 @@ def payment_semantic_diagnostics(doc: dict) -> list[str]:
                 problems.append(
                     f"extensions.x402.intents[{intent_id}].settlement=metered-escrow needs a per-token price"
                 )
+            if isinstance(intent.get("budget"), dict) and not (per_token and metered):
+                problems.append(
+                    f"extensions.x402.intents[{intent_id}].budget needs a per-token price settled by metered-escrow"
+                )
+        elif "budget" in intent:
+            problems.append(f"extensions.x402.intents[{intent_id}].budget is for a charge intent")
         if mode == "live":
             if intent.get("rail") != LIVE_RAIL:
                 problems.append(

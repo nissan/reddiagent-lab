@@ -30,6 +30,7 @@ CONFORMANCE_ONLY = {
     "adl-v0.3-wrong-protocol-fee-cap.yaml": "extensions.x402.protocolFee.cap must be 0.1 SOL",
     "adl-v0.3-per-token-direct-settlement.yaml": "settlement must be metered-escrow for a per-token price",
     "adl-v0.3-metered-escrow-per-call-price.yaml": "settlement=metered-escrow needs a per-token price",
+    "adl-v0.3-budget-per-call-price.yaml": "budget needs a per-token price settled by metered-escrow",
     "adl-v0.3-live-unsupported-rail.yaml": "rail=stripe is an unsupported live payment rail",
     "adl-v0.3-live-charge-missing-protocol-fee.yaml": "extensions.x402.protocolFee is required for a live charge",
 }
@@ -55,8 +56,8 @@ def live_doc() -> dict:
 
 
 def test_example_sets_are_present() -> None:
-    assert len(EXAMPLES) == 18
-    assert len(INVALID) == 21
+    assert len(EXAMPLES) == 19
+    assert len(INVALID) == 24
 
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.name)
@@ -216,3 +217,33 @@ def test_asset_schema_rules() -> None:
         changed["extensions"]["x402"]["intents"][0]["asset"] = bad
         assert schema_errors(changed) != [], bad
     assert intent["price"]["per"] == "call"
+
+
+def test_a_media_provider_declares_its_unit_and_budget_terms() -> None:
+    doc = yaml.safe_load((ROOT / "examples" / "v0.3" / "live-solana-media-provider-agent.yaml").read_text())
+    intent = doc["extensions"]["x402"]["intents"][0]
+    assert intent["price"]["outputUnit"] == {"unit": "second", "tokensPerUnit": "1000"}
+    assert intent["budget"]["acceptedJudges"] == ["9Zv4HWNRt5WzSjBkbmJnGPtAT7vrcG8NxTzcd2iGF576"]
+    assert schema_errors(doc) == []
+    # No judge accepted is valid: the provider then takes only Budgets with no judge.
+    intent["budget"] = {"acceptedJudges": []}
+    assert schema_errors(doc) == []
+    for bad in ({"unit": "second"}, {"unit": "second", "tokensPerUnit": "0"}, {"unit": "second", "tokensPerUnit": 1000}):
+        intent["price"]["outputUnit"] = bad
+        assert schema_errors(doc) != [], bad
+    intent["price"]["outputUnit"] = {"unit": "page", "tokensPerUnit": "1"}
+    intent["budget"] = {"acceptedJudges": ["9Zv4HWNRt5WzSjBkbmJnGPtAT7vrcG8NxTzcd2iGF576"] * 2}
+    assert schema_errors(doc) != []
+    del intent["budget"]
+    doc["extensions"]["x402"]["intents"][0]["price"] = {"amount": "0.05", "per": "call", "outputUnit": {"unit": "second", "tokensPerUnit": "1000"}}
+    assert schema_errors(doc) != []
+
+
+def test_budget_terms_are_for_charges(tmp_path: Path) -> None:
+    doc = yaml.safe_load((ROOT / "examples" / "v0.3" / "payment-agent.yaml").read_text())
+    spend = next(i for i in doc["extensions"]["x402"]["intents"] if i["direction"] != "charge")
+    spend["budget"] = {"acceptedJudges": []}
+    path = tmp_path / "spend-budget.yaml"
+    path.write_text(yaml.safe_dump(doc, sort_keys=False))
+    code, rep = report(path)
+    assert code == 1 and any("budget is for a charge intent" in field for field in missing(rep)), missing(rep)
