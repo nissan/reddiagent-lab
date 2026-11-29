@@ -2,6 +2,23 @@
 
 _Loop 71. Anchor issue: #81._
 
+## 2026-11-29 — ADL v0.3: media units and pooled Budget terms
+
+- **Additive.** A per-token `price` may carry `outputUnit: { unit,
+  tokensPerUnit }` (`unit` one of `second`, `image`, `character`, `page`, the
+  units of a `reddi.receipt.v2` receipt): the provider counts that many output
+  tokens for each unit it delivers, so a buyer can read a price per second
+  from the document (owner approval to extend the spec, 29 November 2026).
+- **Additive.** A charge intent may carry `budget: { acceptedJudges,
+  minReservation? }`: the provider can be paid from a pooled Budget and names
+  the judges it accepts (empty: Budgets with no judge only). Conformance
+  requires a per-token price settled by `metered-escrow` and rejects `budget`
+  on a spend or refund intent.
+- **Additive.** `examples/v0.3/live-solana-media-provider-agent.yaml` and
+  three fixtures: `budget-per-call-price`, `output-unit-unknown`,
+  `budget-judge-not-an-address`.
+- The spec title and the schema `$id` say v0.3 (they still said v0.2).
+
 ## 2026-11-22 — ADL v0.3: 5% fee with a 2.5% launch rate
 
 - **Breaking.** `protocolFee.bps` must be 500 (5%). The new optional
