@@ -56,7 +56,7 @@ def live_doc() -> dict:
 
 
 def test_example_sets_are_present() -> None:
-    assert len(EXAMPLES) == 19
+    assert len(EXAMPLES) == 20
     assert len(INVALID) == 24
 
 
@@ -236,6 +236,19 @@ def test_a_media_provider_declares_its_unit_and_budget_terms() -> None:
     assert schema_errors(doc) != []
     del intent["budget"]
     doc["extensions"]["x402"]["intents"][0]["price"] = {"amount": "0.05", "per": "call", "outputUnit": {"unit": "second", "tokensPerUnit": "1000"}}
+    assert schema_errors(doc) != []
+
+
+def test_a_decision_provider_declares_its_unit_and_allowed_answers() -> None:
+    doc = yaml.safe_load((ROOT / "examples" / "v0.3" / "live-solana-decision-provider-agent.yaml").read_text())
+    intent = doc["extensions"]["x402"]["intents"][0]
+    assert intent["price"]["outputUnit"] == {"unit": "decision", "tokensPerUnit": "1000"}
+    assert intent["price"]["inputPerMillion"] == "0"
+    gate = next(g for g in doc["harness"]["evalGates"] if g["type"] == "output-check")
+    assert gate["required"] is True
+    assert gate["evidence"]["schema"]["properties"]["answer"]["enum"] == ["spam", "not_spam"]
+    assert schema_errors(doc) == []
+    intent["price"]["outputUnit"] = {"unit": "decisions", "tokensPerUnit": "1000"}
     assert schema_errors(doc) != []
 
 
