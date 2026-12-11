@@ -2,6 +2,15 @@
 
 _Loop 71. Anchor issue: #81._
 
+## 2026-12-11 — ADL v0.3: the `decision` output unit
+
+- **Additive.** `price.outputUnit.unit` may be `decision`, for a provider that
+  sells answers from a fixed set (yes or no, a label, a score) at one price an
+  answer (nissan/reddi-agent-protocol#1420). The allowed answers are stated
+  with existing fields: a required `output-check` eval gate whose
+  `evidence.schema` is the answer's JSON Schema. No other schema change.
+- **Additive.** `examples/v0.3/live-solana-decision-provider-agent.yaml`.
+
 ## 2026-11-29 — ADL v0.3: media units and pooled Budget terms
 
 - **Additive.** A per-token `price` may carry `outputUnit: { unit,
